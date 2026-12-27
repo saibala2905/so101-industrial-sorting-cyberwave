@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SO-101 Industrial Inspection & Sorting — Saibala Sundram</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --bg-grad: radial-gradient(circle at 12% 10%, rgba(255, 224, 178, 0.45), transparent 42%),
+                 radial-gradient(circle at 88% 18%, rgba(187, 222, 251, 0.45), transparent 40%),
+                 #f4f1ea;
+      --surface: rgba(255, 255, 255, 0.68);
+      --surface-solid: #ffffff;
+      --border: rgba(30, 41, 59, 0.10);
+      --text: #1e293b;
+      --muted: #526071;
+      --accent: #0f766e;
+      --accent-soft: rgba(15, 118, 110, 0.10);
+      --pass: #15803d;
+      --pass-bg: rgba(21, 128, 61, 0.10);
+      --fail: #b91c1c;
+      --fail-bg: rgba(185, 28, 28, 0.10);
+      --amber: #b45309;
+      --amber-bg: rgba(180, 83, 9, 0.12);
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      --radius: 18px;
+    }
+
+    [data-theme="night"] {
+      --bg: #0e1318;
+      --bg-grad: radial-gradient(circle at 15% 8%, rgba(15, 118, 110, 0.22), transparent 40%),
+                 radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.14), transparent 38%),
+                 #0e1318;
+      --surface: rgba(22, 29, 38, 0.72);
+      --surface-solid: #161d26;
+      --border: rgba(226, 232, 240, 0.10);
+      --text: #e6edf3;
+      --muted: #9aa7b8;
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.12);
+      --pass: #4ade80;
+      --pass-bg: rgba(74, 222, 128, 0.12);
+      --fail: #f87171;
+      --fail-bg: rgba(248, 113, 113, 0.12);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.12);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+      background: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.65;
+      transition: background 0.35s ease, color 0.25s ease;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 22px 80px;
+    }
+
+    /* Top Nav */
+    header.nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 18px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 16px;
+      z-index: 20;
+      margin-bottom: 40px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: -0.01em;
+    }
+
+    .andon-dots {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .andon-dots span {
+      width: 9px; height: 9px; border-radius: 50%;
+    }
+    .dot-r { background: #ef4444; }
+    .dot-a { background: #f59e0b; }
+    .dot-g { background: #22c55e; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.9rem;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--accent); }
+
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s;
+    }
+    .theme-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+
+    /* Hero */
+    .hero {
+      padding: 20px 4px 36px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .pill {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid transparent;
+    }
+    .pill.amber { background: var(--amber-bg); color: var(--amber); }
+
+    h1 {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: clamp(2rem, 4.4vw, 3.1rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .subtitle {
+      max-width: 680px;
+      font-size: 1.08rem;
+      color: var(--muted);
+      margin-bottom: 26px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.94rem;
+      text-decoration: none;
+      transition: transform 0.15s ease, box-shadow 0.2s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(15, 118, 110, 0.22);
+    }
+    [data-theme="night"] .btn-primary { color: #081214; }
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* Section */
+    section {
+      margin-top: 52px;
+    }
+
+    .section-head {
+      margin-bottom: 20px;
+    }
+    .section-head h2 {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.7rem;
+      letter-spacing: -0.015em;
+      margin-bottom: 4px;
+    }
+    .section-head p {
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    /* Glass Card */
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Stats Grid */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-top: 28px;
+    }
+    .stat {
+      padding: 16px 18px;
+    }
+    .stat-val {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.55rem;
+      color: var(--text);
+    }
+    .stat-label {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    /* Video & Image Cards */
+    .media-card {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .media-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+    .badge.pass { background: var(--pass-bg); color: var(--pass); }
+    .badge.fail { background: var(--fail-bg); color: var(--fail); }
+
+    video, img.showcase {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0b0f14;
+      display: block;
+    }
+
+    .caption {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* Tabs for Demo Recordings */
+    .tabs {
+      display: inline-flex;
+      gap: 6px;
+      padding: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--surface-solid);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: grid; }
+
+    /* Pipeline Steps */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .step {
+      padding: 16px;
+      border-left: 3px solid var(--accent);
+    }
+    .step-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.74rem;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .step h3 {
+      font-size: 0.98rem;
+      margin-bottom: 4px;
+    }
+    .step p {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* Code snippet */
+    pre {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.82rem;
+      background: #111827;
+      color: #e5e7eb;
+      padding: 16px 18px;
+      border-radius: 12px;
+      overflow-x: auto;
+      line-height: 1.55;
+      border: 1px solid var(--border);
+      margin-top: 10px;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    @media (max-width: 680px) {
+      .nav-links a { display: none; }
+      header.nav { border-radius: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Navigation -->
+    <header class="nav">
+      <div class="brand">
+        <span class="andon-dots" aria-hidden="true">
+          <span class="dot-r"></span>
+          <span class="dot-a"></span>
+          <span class="dot-g"></span>
+        </span>
+        SO-101 Sorting Cell
+      </div>
+      <nav class="nav-links">
+        <a href="#demos">Recordings</a>
+        <a href="#workstation">Workstation</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#teleop">Teleop Cockpit</a>
+        <a href="#setup">Setup</a>
+        <button class="theme-btn" id="themeToggle" aria-label="Toggle theme">Night</button>
+      </nav>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero" style="margin-top: 0;">
+      <div class="pill-row">
+        <span class="pill">Cyberwave Cohort 3</span>
+        <span class="pill">SO-101 · 6-DOF</span>
+        <span class="pill amber">Gemini 3.8 Flash VLM</span>
+      </div>
+      <h1>SO-101 Industrial Quality Inspection &amp; Color Sorting</h1>
+      <p class="subtitle">
+        A full-stack Physical AI simulation built in Cyberwave MuJoCo—pairing a custom FastAPI teleoperation cockpit (Gamepad &amp; MediaPipe) with autonomous Gemini 3.8 Flash visual inspection workflows and dual-camera recordings.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#demos">Watch Demo Recordings</a>
+        <a class="btn btn-ghost" href="https://github.com/saibala2905/so101-hand-teleop" target="_blank" rel="noopener">View on GitHub</a>
+      </div>
+
+      <div class="stats">
+        <div class="card stat">
+          <div class="stat-val">6 Twins</div>
+          <div class="stat-label">21 MuJoCo primitives</div>
+        </div>
+        <div class="card stat">
+          <div class="stat-val">2 Cameras</div>
+          <div class="stat-label">Overhead + Wrist RGB</div>
+        </div>
+        <div class="card stat">
+          <div class="stat-val">4 Workflows</div>
+          <div class="stat-label">Inspect, Pick, Pass &amp; Reject</div>
+        </div>
+        <div class="card stat">
+          <div class="stat-val">Dual Teleop</div>
+          <div class="stat-label">Gamepad &amp; MediaPipe UI</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recordings -->
+    <section id="demos">
+      <div class="section-head">
+        <h2>Demo Recordings</h2>
+        <p>Synchronized overhead and wrist camera captures from the PASS and REJECT sorting cycles.</p>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="pass" role="tab">PASS · Blue → Green Bin</button>
+        <button class="tab-btn" data-tab="reject" role="tab">REJECT · Yellow → Red Bin</button>
+      </div>
+
+      <div class="grid-2 tab-panel active" id="tab-pass">
+        <div class="card media-card">
+          <div class="media-label">
+            <span>Overhead Camera</span>
+            <span class="badge pass">PASS</span>
+          </div>
+          <video controls preload="metadata" src="./Recordings/logitech_cam_inspect_pass.mp4"></video>
+          <span class="caption">logitech_cam_inspect_pass.mp4</span>
+        </div>
+        <div class="card media-card">
+          <div class="media-label">
+            <span>Wrist Camera</span>
+            <span class="badge pass">PASS</span>
+          </div>
+          <video controls preload="metadata" src="./Recordings/wrist_cam_inspect_pass.mp4"></video>
+          <span class="caption">wrist_cam_inspect_pass.mp4</span>
+        </div>
+      </div>
+
+      <div class="grid-2 tab-panel" id="tab-reject">
+        <div class="card media-card">
+          <div class="media-label">
+            <span>Overhead Camera</span>
+            <span class="badge fail">REJECT</span>
+          </div>
+          <video controls preload="metadata" src="./Recordings/logitech_cam_inspect_reject.mp4"></video>
+          <span class="caption">logitech_cam_inspect_reject.mp4</span>
+        </div>
+        <div class="card media-card">
+          <div class="media-label">
+            <span>Wrist Camera</span>
+            <span class="badge fail">REJECT</span>
+          </div>
+          <video controls preload="metadata" src="./Recordings/wrist_cam_inspect_reject.mp4"></video>
+          <span class="caption">wrist_cam_inspect_reject.mp4</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workstation -->
+    <section id="workstation">
+      <div class="section-head">
+        <h2>Industrial Workstation Cell</h2>
+        <p>Cyberwave MuJoCo environment exported in <code>environment_file_export/</code>.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card media-card">
+          <img class="showcase" src="./docs/industrial_inspection_workbench.png" alt="Front view of the SO-101 industrial inspection workbench" />
+          <span class="caption">Front view — yellow intake mat, Red FAIL bin, Green PASS bin, Andon lamp &amp; shipping box.</span>
+        </div>
+        <div class="card media-card">
+          <img class="showcase" src="./docs/workbench_lateral_view.png" alt="Lateral 3/4 view of the SO-101 industrial workbench" />
+          <span class="caption">Lateral view — overhead RGB camera rig and SO-101 arm reach envelope.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workflow -->
+    <section id="workflow">
+      <div class="section-head">
+        <h2>Autonomous VLM Workflow</h2>
+        <p>Orchestrated in Cyberwave using Gemini 3.8 Flash and conditional branching.</p>
+      </div>
+
+      <div class="card media-card">
+        <img class="showcase" src="./docs/workflow.png" alt="Cyberwave Inspection Workflow Graph" />
+      </div>
+
+      <div class="steps">
+        <div class="card step">
+          <div class="step-num">01 · POSE</div>
+          <h3>Inspection Pose</h3>
+          <p><code>Send Pose</code> lifts the SO-101 above the yellow-bordered mat and waits to settle.</p>
+        </div>
+        <div class="card step">
+          <div class="step-num">02 · CAPTURE</div>
+          <h3>Wrist Frame</h3>
+          <p><code>Data Source</code> pulls live <code>image_bytes</code> from the wrist-mounted camera.</p>
+        </div>
+        <div class="card step">
+          <div class="step-num">03 · VLM</div>
+          <h3>Gemini 3.8 Flash</h3>
+          <p><code>Caption</code> describes the cube; <code>Free prompt</code> returns <code>True</code> (Blue) or <code>False</code> (Yellow).</p>
+        </div>
+        <div class="card step">
+          <div class="step-num">04 · ROUTE</div>
+          <h3>Sort Execution</h3>
+          <p><code>Conditional</code> nodes trigger the Green Box (PASS) or Red Box (FAIL) workflow.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Teleop Cockpit -->
+    <section id="teleop">
+      <div class="section-head">
+        <h2>Custom Teleop Cockpit</h2>
+        <p>Local FastAPI + HTML interface (<code>teleop/server.py</code>) built for human-in-the-loop control and debugging.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card media-card">
+          <div class="media-label"><span>Gamepad Mode</span></div>
+          <img class="showcase" src="./docs/teleop_cockpit.png" alt="SO-101 Teleop Cockpit in Gamepad Mode" />
+          <span class="caption">Cosmic Byte / Xbox 360 mapping with live Target vs. Sent radians, smoothing, and PAUSE [Space].</span>
+        </div>
+        <div class="card media-card">
+          <div class="media-label"><span>MediaPipe Mode</span></div>
+          <img class="showcase" src="./docs/hand_gesture_teleop.png" alt="SO-101 Teleop Cockpit in MediaPipe Mode" />
+          <span class="caption">Webcam hand &amp; pose landmark tracking mirroring arm movement onto joints _1–_6.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Setup -->
+    <section id="setup">
+      <div class="section-head">
+        <h2>Quick Setup</h2>
+        <p>Run the Teleop Cockpit locally in a few steps (PowerShell / Windows).</p>
+      </div>
+      <div class="card">
+        <pre>git clone https://github.com/saibala2905/so101-hand-teleop.git
+cd so101-hand-teleop
+
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# Create .env with CYBERWAVE_API_KEY, CYBERWAVE_ENVIRONMENT_ID, CYBERWAVE_TWIN_ID
+python teleop/server.py   # Open http://localhost:8000 (start in DRY RUN mode)</pre>
+      </div>
+    </section>
+
+    <footer>
+      <span>Built by <strong>Saibala Sundram</strong> · Cyberwave Cohort 3</span>
+      <a href="https://github.com/saibala2905/so101-hand-teleop" target="_blank" rel="noopener">github.com/saibala2905/so101-hand-teleop</a>
+    </footer>
+  </div>
+
+  <script>
+    // Day / Night theme toggle
+    const root = document.documentElement;
+    const toggleBtn = document.getElementById("themeToggle");
+    toggleBtn.addEventListener("click", () => {
+      const isNight = root.getAttribute("data-theme") === "night";
+      root.setAttribute("data-theme", isNight ? "day" : "night");
+      toggleBtn.textContent = isNight ? "Night" : "Day";
+    });
+
+    // Recording tabs
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabBtns.forEach((b) => b.classList.remove("active"));
+        tabPanels.forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+  </script>
+</body>
+</html>
