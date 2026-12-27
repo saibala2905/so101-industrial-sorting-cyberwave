@@ -7,6 +7,12 @@ An end-to-end **Physical AI & Robotics** simulation project built in **Cyberwave
 
 ---
 
+## System Architecture
+
+![SO-101 Full-Stack Robotics Architecture](./docs/architecture_diagram.png)
+
+---
+
 ## Demo Recordings
 
 ### PASS Scenario — Blue Cube → Green Bin

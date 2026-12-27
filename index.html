@@ -52,7 +52,6 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     html { scroll-behavior: smooth; }
 
     body {
@@ -98,13 +97,8 @@
       letter-spacing: -0.01em;
     }
 
-    .andon-dots {
-      display: inline-flex;
-      gap: 4px;
-    }
-    .andon-dots span {
-      width: 9px; height: 9px; border-radius: 50%;
-    }
+    .andon-dots { display: inline-flex; gap: 4px; }
+    .andon-dots span { width: 9px; height: 9px; border-radius: 50%; }
     .dot-r { background: #ef4444; }
     .dot-a { background: #f59e0b; }
     .dot-g { background: #22c55e; }
@@ -138,17 +132,8 @@
     .theme-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
 
     /* Hero */
-    .hero {
-      padding: 20px 4px 36px;
-    }
-
-    .pill-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-
+    .hero { padding: 20px 4px 36px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
     .pill {
       font-size: 0.78rem;
       font-weight: 600;
@@ -156,7 +141,6 @@
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid transparent;
     }
     .pill.amber { background: var(--amber-bg); color: var(--amber); }
 
@@ -175,11 +159,7 @@
       margin-bottom: 26px;
     }
 
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
     .btn {
       display: inline-flex;
@@ -205,26 +185,16 @@
       border: 1px solid var(--border);
     }
 
-    /* Section */
-    section {
-      margin-top: 52px;
-    }
-
-    .section-head {
-      margin-bottom: 20px;
-    }
+    section { margin-top: 52px; }
+    .section-head { margin-bottom: 20px; }
     .section-head h2 {
       font-family: "Fraunces", Georgia, serif;
       font-size: 1.7rem;
       letter-spacing: -0.015em;
       margin-bottom: 4px;
     }
-    .section-head p {
-      color: var(--muted);
-      font-size: 0.98rem;
-    }
+    .section-head p { color: var(--muted); font-size: 0.98rem; }
 
-    /* Glass Card */
     .card {
       background: var(--surface);
       backdrop-filter: blur(12px);
@@ -235,40 +205,22 @@
       box-shadow: var(--shadow);
     }
 
-    /* Stats Grid */
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 14px;
       margin-top: 28px;
     }
-    .stat {
-      padding: 16px 18px;
-    }
-    .stat-val {
-      font-family: "Fraunces", Georgia, serif;
-      font-size: 1.55rem;
-      color: var(--text);
-    }
-    .stat-label {
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
+    .stat { padding: 16px 18px; }
+    .stat-val { font-family: "Fraunces", Georgia, serif; font-size: 1.55rem; color: var(--text); }
+    .stat-label { font-size: 0.84rem; color: var(--muted); }
 
-    /* Grids */
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 18px;
     }
 
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 16px;
-    }
-
-    /* Video & Image Cards */
     .media-card {
       padding: 14px;
       display: flex;
@@ -300,12 +252,9 @@
       display: block;
     }
 
-    .caption {
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
+    .caption { font-size: 0.84rem; color: var(--muted); }
 
-    /* Tabs for Demo Recordings */
+    /* Tabs */
     .tabs {
       display: inline-flex;
       gap: 6px;
@@ -342,26 +291,16 @@
       gap: 12px;
       margin-top: 18px;
     }
-    .step {
-      padding: 16px;
-      border-left: 3px solid var(--accent);
-    }
+    .step { padding: 16px; border-left: 3px solid var(--accent); }
     .step-num {
       font-family: "JetBrains Mono", monospace;
       font-size: 0.74rem;
       color: var(--accent);
       margin-bottom: 4px;
     }
-    .step h3 {
-      font-size: 0.98rem;
-      margin-bottom: 4px;
-    }
-    .step p {
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
+    .step h3 { font-size: 0.98rem; margin-bottom: 4px; }
+    .step p { font-size: 0.84rem; color: var(--muted); }
 
-    /* Code snippet */
     pre {
       font-family: "JetBrains Mono", monospace;
       font-size: 0.82rem;
@@ -375,7 +314,6 @@
       margin-top: 10px;
     }
 
-    /* Footer */
     footer {
       margin-top: 64px;
       padding-top: 24px;
@@ -387,11 +325,7 @@
       font-size: 0.88rem;
       color: var(--muted);
     }
-    footer a {
-      color: var(--accent);
-      text-decoration: none;
-      font-weight: 600;
-    }
+    footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
 
     @media (max-width: 680px) {
       .nav-links a { display: none; }
@@ -412,10 +346,11 @@
         SO-101 Sorting Cell
       </div>
       <nav class="nav-links">
+        <a href="#architecture">Architecture</a>
         <a href="#demos">Recordings</a>
         <a href="#workstation">Workstation</a>
         <a href="#workflow">Workflow</a>
-        <a href="#teleop">Teleop Cockpit</a>
+        <a href="#teleop">Teleop</a>
         <a href="#setup">Setup</a>
         <button class="theme-btn" id="themeToggle" aria-label="Toggle theme">Night</button>
       </nav>
@@ -454,6 +389,18 @@
           <div class="stat-val">Dual Teleop</div>
           <div class="stat-label">Gamepad &amp; MediaPipe UI</div>
         </div>
+      </div>
+    </section>
+
+    <!-- System Architecture -->
+    <section id="architecture">
+      <div class="section-head">
+        <h2>System Architecture</h2>
+        <p>End-to-end overview connecting the Teleop Cockpit, Cyberwave MuJoCo cell, Gemini 3.8 Flash inspection loop, actuation control, and exported artifacts.</p>
+      </div>
+      <div class="card media-card">
+        <img class="showcase" src="./docs/architecture_diagram.png" alt="SO-101 Industrial Quality Inspection and Color Sorting Full-Stack Architecture Diagram" />
+        <span class="caption">Full-stack pipeline from human-in-the-loop teleoperation and digital twin sensing to autonomous VLM sorting and telemetry exports.</span>
       </div>
     </section>
 
@@ -609,7 +556,6 @@ python teleop/server.py   # Open http://localhost:8000 (start in DRY RUN mode)</
   </div>
 
   <script>
-    // Day / Night theme toggle
     const root = document.documentElement;
     const toggleBtn = document.getElementById("themeToggle");
     toggleBtn.addEventListener("click", () => {
@@ -618,7 +564,6 @@ python teleop/server.py   # Open http://localhost:8000 (start in DRY RUN mode)</
       toggleBtn.textContent = isNight ? "Night" : "Day";
     });
 
-    // Recording tabs
     const tabBtns = document.querySelectorAll(".tab-btn");
     const tabPanels = document.querySelectorAll(".tab-panel");
     tabBtns.forEach((btn) => {
