@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SO-101 Teleop Control Panel</title>
+<style>
+  :root {
+    --bg: #0f1218;
+    --panel: #171c26;
+    --border: #2a3242;
+    --text: #e6ebf5;
+    --muted: #8b96ad;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; margin-bottom: 16px;
+  }
+  .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #262e3d; }
+  .badge.ok { background: rgba(34,197,94,.2); color: var(--green); }
+  .badge.warn { background: rgba(245,158,11,.2); color: var(--amber); }
+  .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+  }
+  h2 { margin: 0 0 12px; font-size: 15px; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  button {
+    background: #252d3c; color: var(--text); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500;
+  }
+  button:hover { background: #2f3a4e; }
+  button.primary { background: var(--blue); border-color: var(--blue); }
+  button.active { background: var(--green); border-color: var(--green); color: #052e16; font-weight: 700; }
+  button.danger { background: var(--red); border-color: var(--red); }
+  button.warn { background: var(--amber); border-color: var(--amber); color: #1c1917; font-weight: 700; }
+  .video-wrap {
+    width: 100%; aspect-ratio: 4/3; background: #090b0f; border-radius: 8px;
+    border: 1px solid var(--border); overflow: hidden; display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .video-wrap img { width: 100%; height: 100%; object-fit: cover; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  input[type="range"] { width: 100%; accent-color: var(--blue); }
+  .log {
+    margin-top: 16px; background: #0b0e14; border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; height: 120px; overflow-y: auto;
+    font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #a7b4cc;
+  }
+  .controls-inline { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 720px) { .controls-inline { grid-template-columns: 1fr; } }
+  .gp-map {
+    font-size: 12px; color: var(--muted); background: #0b0e14; border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; line-height: 1.5;
+  }
+  .gp-map strong { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <strong>SO-101 Teleop Cockpit</strong>
+    <span id="connBadge" class="badge">Disconnected</span>
+    <span id="syncBadge" class="badge warn">DRY RUN</span>
+    <span id="gpBadge" class="badge">Gamepad: None</span>
+  </div>
+  <div class="btn-row" style="margin:0;">
+    <button class="primary" onclick="testConnection()">Test Connection</button>
+    <button onclick="readJoints()">Read Joints</button>
+    <button onclick="goHome()">Go Home (0.0)</button>
+    <button class="danger" onclick="emergencyPause()">PAUSE [Space]</button>
+  </div>
+</header>
+
+<div class="grid">
+  <!-- Left: Input Source / MediaPipe / Gamepad Panel -->
+  <div class="card">
+    <h2>
+      <span>Input Source &amp; Tracker</span>
+      <span id="recBadge" class="badge">Frames: 0</span>
+    </h2>
+
+    <div class="btn-row">
+      <button id="btnModeGamepad" class="active" onclick="setInputMode('gamepad')">Gamepad Mode</button>
+      <button id="btnModeMediaPipe" onclick="setInputMode('mediapipe')">MediaPipe Mode</button>
+      <button id="btnSync" onclick="toggleSync()">Sync to Robot: OFF</button>
+      <button id="btnRec" onclick="toggleRecord()">Record Dataset</button>
+    </div>
+
+    <div id="gamepadPanel" class="gp-map">
+      <strong>Cosmic Byte / Xbox 360 Mapping:</strong><br/>
+      Left Stick X/Y &rarr; <strong>_1 Pan / _2 Shoulder</strong> &nbsp;|&nbsp;
+      Right Stick Y/X &rarr; <strong>_3 Elbow / _5 Wrist Roll</strong><br/>
+      D-Pad Up/Down &rarr; <strong>_4 Wrist Flex</strong> &nbsp;|&nbsp;
+      LT / RT &rarr; <strong>_6 Gripper Close / Open</strong>
+    </div>
+
+    <div id="mediapipeControls" class="btn-row" style="display:none;">
+      <button id="btnTracker" class="primary" onclick="toggleTracker()">Start Camera</button>
+      <button id="btnRight" class="active" onclick="setArm('right')">Right Arm</button>
+      <button id="btnLeft" onclick="setArm('left')">Left Arm</button>
+    </div>
+
+    <div class="video-wrap">
+      <img id="camFeed" src="/video_feed" style="display:none;" alt="Switch to MediaPipe Mode and start camera to view tracking" />
+
+      <svg id="gamepadViz" viewBox="0 0 520 300" style="width:100%;height:100%;padding:12px;">
+        <!-- LT / RT Trigger Bars -->
+        <rect x="65" y="18" width="90" height="16" rx="6" fill="#1e2533" stroke="#3b465c"/>
+        <rect id="vizLT" x="65" y="18" width="0" height="16" rx="6" fill="#22c55e"/>
+        <text x="110" y="30" text-anchor="middle" fill="#e6ebf5" font-size="10" font-weight="600">LT: Close (_6)</text>
+
+        <rect x="365" y="18" width="90" height="16" rx="6" fill="#1e2533" stroke="#3b465c"/>
+        <rect id="vizRT" x="365" y="18" width="0" height="16" rx="6" fill="#22c55e"/>
+        <text x="410" y="30" text-anchor="middle" fill="#e6ebf5" font-size="10" font-weight="600">RT: Open (_6)</text>
+
+        <!-- LB / RB Bumpers -->
+        <rect id="btn4" x="65" y="42" width="90" height="16" rx="6" fill="#252d3c" stroke="#3b465c"/>
+        <text x="110" y="54" text-anchor="middle" fill="#8b96ad" font-size="10">LB</text>
+        <rect id="btn5" x="365" y="42" width="90" height="16" rx="6" fill="#252d3c" stroke="#3b465c"/>
+        <text x="410" y="54" text-anchor="middle" fill="#8b96ad" font-size="10">RB</text>
+
+        <!-- Controller Body -->
+        <path d="M90,65 L430,65 C465,65 490,110 495,185 C500,245 465,275 430,265 C405,258 380,225 355,215 L165,215 C140,225 115,258 90,265 C55,275 20,245 25,185 C30,110 55,65 90,65 Z"
+              fill="#1b2230" stroke="#334155" stroke-width="3"/>
+
+        <!-- Left Stick (_1 Pan / _2 Shoulder) -->
+        <circle cx="135" cy="135" r="34" fill="#0f141e" stroke="#3b465c" stroke-width="2"/>
+        <circle id="stickL" cx="135" cy="135" r="18" fill="#334155" stroke="#22c55e" stroke-width="2"/>
+        <text x="135" y="186" text-anchor="middle" fill="#8b96ad" font-size="10">L-Stick: _1 Pan / _2 Sh</text>
+
+        <!-- D-Pad (_4 Wrist Flex) -->
+        <rect id="dpadUp" x="192" y="160" width="20" height="22" rx="4" fill="#252d3c"/>
+        <rect id="dpadDown" x="192" y="200" width="20" height="22" rx="4" fill="#252d3c"/>
+        <rect id="dpadLeft" x="172" y="180" width="20" height="20" rx="4" fill="#252d3c"/>
+        <rect id="dpadRight" x="212" y="180" width="20" height="20" rx="4" fill="#252d3c"/>
+        <text x="202" y="236" text-anchor="middle" fill="#8b96ad" font-size="10">D-Pad U/D: _4 Flex</text>
+
+        <!-- Back / Start -->
+        <rect id="btn6" x="220" y="112" width="24" height="12" rx="6" fill="#252d3c"/>
+        <text x="232" y="106" text-anchor="middle" fill="#8b96ad" font-size="9">BACK</text>
+        <rect id="btn7" x="276" y="112" width="24" height="12" rx="6" fill="#252d3c"/>
+        <text x="288" y="106" text-anchor="middle" fill="#8b96ad" font-size="9">START</text>
+
+        <!-- Right Stick (_3 Elbow / _5 Wrist Roll) -->
+        <circle cx="318" cy="185" r="32" fill="#0f141e" stroke="#3b465c" stroke-width="2"/>
+        <circle id="stickR" cx="318" cy="185" r="16" fill="#334155" stroke="#3b82f6" stroke-width="2"/>
+        <text x="318" y="232" text-anchor="middle" fill="#8b96ad" font-size="10">R-Stick: _3 El / _5 Roll</text>
+
+        <!-- Face Buttons (A, B, X, Y) -->
+        <circle id="btn3" cx="395" cy="108" r="12" fill="#252d3c" stroke="#eab308" stroke-width="2"/>
+        <text x="395" y="112" text-anchor="middle" fill="#e6ebf5" font-size="10" font-weight="700">Y</text>
+        <circle id="btn2" cx="368" cy="135" r="12" fill="#252d3c" stroke="#3b82f6" stroke-width="2"/>
+        <text x="368" y="139" text-anchor="middle" fill="#e6ebf5" font-size="10" font-weight="700">X</text>
+        <circle id="btn1" cx="422" cy="135" r="12" fill="#252d3c" stroke="#ef4444" stroke-width="2"/>
+        <text x="422" y="139" text-anchor="middle" fill="#e6ebf5" font-size="10" font-weight="700">B</text>
+        <circle id="btn0" cx="395" cy="162" r="12" fill="#252d3c" stroke="#22c55e" stroke-width="2"/>
+        <text x="395" y="166" text-anchor="middle" fill="#e6ebf5" font-size="10" font-weight="700">A</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Right: Per-Joint Control Matrix -->
+  <div class="card">
+    <h2>SO-101 Joint Matrix (radians)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>En</th><th>Joint</th><th>Inv</th><th>Target</th><th>Sent</th><th>Manual</th><th>Test</th>
+        </tr>
+      </thead>
+      <tbody id="jointRows"></tbody>
+    </table>
+
+    <div class="controls-inline">
+      <div>
+        <label style="font-size:12px;color:var(--muted);">Gamepad Speed: <span id="speedVal">1.2</span> rad/s</label>
+        <input type="range" min="0.2" max="3.0" step="0.1" value="1.2" oninput="updateSpeed(this.value)" />
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--muted);">Smoothing (Alpha): <span id="alphaVal">0.25</span></label>
+        <input type="range" min="0.05" max="0.80" step="0.05" value="0.25" oninput="updateAlpha(this.value)" />
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--muted);">Send Rate (Hz): <span id="hzVal">15</span></label>
+        <input type="range" min="5" max="30" step="1" value="15" oninput="updateHz(this.value)" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="log" id="logBox">Ready. Click "Test Connection" to connect to Hello Robot SO-101.</div>
+
+<script>
+const JOINTS = {
+  _1: { label: "_1 Pan", min: -1.91986, max: 1.91986 },
+  _2: { label: "_2 Shoulder", min: -1.74533, max: 1.74533 },
+  _3: { label: "_3 Elbow", min: -1.74533, max: 1.5708 },
+  _4: { label: "_4 Wrist Flex", min: -1.65806, max: 1.65806 },
+  _5: { label: "_5 Wrist Roll", min: -2.79253, max: 2.79253 },
+  _6: { label: "_6 Gripper", min: -0.174533, max: 0.8 },
+};
+
+let trackerRunning = false, syncEnabled = false, recording = false;
+
+function log(msg) {
+  const box = document.getElementById("logBox");
+  const ts = new Date().toLocaleTimeString();
+  box.innerHTML += `<div>[${ts}] ${msg}</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+const tbody = document.getElementById("jointRows");
+for (const [k, meta] of Object.entries(JOINTS)) {
+  tbody.innerHTML += `
+    <tr>
+      <td><input type="checkbox" checked onchange="setJointOpt('${k}','enabled',this.checked)" /></td>
+      <td><strong>${meta.label}</strong></td>
+      <td><input type="checkbox" onchange="setJointOpt('${k}','invert',this.checked)" /></td>
+      <td id="tgt_${k}">0.00</td>
+      <td id="snt_${k}">0.00</td>
+      <td style="width:110px;"><input type="range" min="${meta.min}" max="${meta.max}" step="0.02" value="0" oninput="manualMove('${k}', this.value)" /></td>
+      <td><button style="padding:4px 8px;font-size:11px;" onclick="sweepJoint('${k}')">Test</button></td>
+    </tr>`;
+}
+
+async function post(url, body = {}) {
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return r.json();
+}
+
+async function setInputMode(mode) {
+  await post("/api/config", { input_mode: mode });
+  document.getElementById("btnModeGamepad").className = mode === "gamepad" ? "active" : "";
+  document.getElementById("btnModeMediaPipe").className = mode === "mediapipe" ? "active" : "";
+  document.getElementById("gamepadPanel").style.display = mode === "gamepad" ? "block" : "none";
+  document.getElementById("mediapipeControls").style.display = mode === "mediapipe" ? "flex" : "none";
+  document.getElementById("gamepadViz").style.display = mode === "gamepad" ? "block" : "none";
+  document.getElementById("camFeed").style.display = mode === "mediapipe" ? "block" : "none";
+  log(`Input mode switched to ${mode.toUpperCase()}`);
+}
+
+async function testConnection() {
+  log("Testing connection to Cyberwave...");
+  const res = await post("/api/test-connection");
+  if (res.ok) {
+    log(`Connected to SO-101 (${res.twin_id}) in ${res.latency_ms} ms`);
+  } else {
+    log(`Connection failed: ${res.error}`);
+  }
+}
+
+async function readJoints() {
+  const res = await fetch("/api/joints").then(r => r.json());
+  log(res.ok ? `Current joints: ${JSON.stringify(res.joints)}` : `Read failed: ${res.error}`);
+}
+
+async function goHome() {
+  const res = await post("/api/joints/home");
+  log(res.ok ? "Moved all joints to 0.0 rad" : `Home failed: ${res.error}`);
+}
+
+async function sweepJoint(k) {
+  log(`Sweeping ${k}...`);
+  const res = await post(`/api/joints/sweep/${k}`);
+  log(res.ok ? `Sweep ${k} complete` : `Sweep failed: ${res.error}`);
+}
+
+async function manualMove(k, val) {
+  await post("/api/joints/set", { joints: { [k]: parseFloat(val) } });
+}
+
+async function setJointOpt(k, field, val) {
+  const payload = field === "enabled"
+    ? { joint_enabled: { [k]: val } }
+    : { joint_invert: { [k]: val } };
+  await post("/api/config", payload);
+  log(`${k} ${field} = ${val}`);
+}
+
+async function toggleTracker() {
+  trackerRunning = !trackerRunning;
+  await post("/api/config", { tracker_running: trackerRunning });
+  document.getElementById("btnTracker").textContent = trackerRunning ? "Stop Camera" : "Start Camera";
+  document.getElementById("btnTracker").className = trackerRunning ? "warn" : "primary";
+  log(`Camera tracker ${trackerRunning ? "STARTED" : "STOPPED"}`);
+}
+
+async function setArm(side) {
+  await post("/api/config", { active_arm: side });
+  document.getElementById("btnRight").className = side === "right" ? "active" : "";
+  document.getElementById("btnLeft").className = side === "left" ? "active" : "";
+  log(`Switched tracker to ${side.toUpperCase()} arm`);
+}
+
+async function toggleSync() {
+  syncEnabled = !syncEnabled;
+  await post("/api/config", { sync_enabled: syncEnabled });
+  log(`Robot sync ${syncEnabled ? "ENABLED" : "DISABLED (Dry Run)"}`);
+}
+
+async function toggleRecord() {
+  recording = !recording;
+  await post("/api/config", { recording });
+  document.getElementById("btnRec").className = recording ? "danger" : "";
+  document.getElementById("btnRec").textContent = recording ? "Stop Recording" : "Record Dataset";
+  log(`Dataset recording ${recording ? "STARTED" : "STOPPED"}`);
+}
+
+async function emergencyPause() {
+  syncEnabled = false;
+  await post("/api/config", { sync_enabled: false });
+  log("EMERGENCY PAUSE: Robot sync stopped.");
+}
+
+async function updateSpeed(v) {
+  document.getElementById("speedVal").textContent = parseFloat(v).toFixed(1);
+  await post("/api/config", { gamepad_speed: parseFloat(v) });
+}
+
+async function updateAlpha(v) {
+  document.getElementById("alphaVal").textContent = v;
+  await post("/api/config", { smoothing_alpha: parseFloat(v) });
+}
+
+async function updateHz(v) {
+  document.getElementById("hzVal").textContent = v;
+  await post("/api/config", { send_hz: parseInt(v, 10) });
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && e.target.tagName !== "INPUT") {
+    e.preventDefault();
+    emergencyPause();
+  }
+});
+
+const ws = new WebSocket(`ws://${location.host}/ws`);
+ws.onmessage = (e) => {
+  const s = JSON.parse(e.data);
+  const cb = document.getElementById("connBadge");
+  cb.textContent = s.connected ? "Connected" : "Disconnected";
+  cb.className = "badge " + (s.connected ? "ok" : "");
+
+  const sb = document.getElementById("syncBadge");
+  sb.textContent = s.sync_enabled ? "SYNC ON" : "DRY RUN";
+  sb.className = "badge " + (s.sync_enabled ? "ok" : "warn");
+  document.getElementById("btnSync").textContent = `Sync to Robot: ${s.sync_enabled ? "ON" : "OFF"}`;
+  document.getElementById("btnSync").className = s.sync_enabled ? "active" : "";
+
+  const gb = document.getElementById("gpBadge");
+  gb.textContent = s.gamepad_connected ? `Gamepad: ${s.gamepad_name}` : "Gamepad: None";
+  gb.className = "badge " + (s.gamepad_connected ? "ok" : "");
+
+  document.getElementById("recBadge").textContent = `Frames: ${s.episode_frames}`;
+
+  for (const k of Object.keys(JOINTS)) {
+    document.getElementById(`tgt_${k}`).textContent = (s.raw_targets[k] ?? 0).toFixed(2);
+    document.getElementById(`snt_${k}`).textContent = (s.sent_values[k] ?? 0).toFixed(2);
+  }
+
+  if (s.gp_state) {
+    const [lx = 0, ly = 0, rx = 0, ry = 0, lt = -1, rt = -1] = s.gp_state.axes || [];
+    document.getElementById("stickL").setAttribute("cx", 135 + lx * 16);
+    document.getElementById("stickL").setAttribute("cy", 135 + ly * 16);
+    document.getElementById("stickR").setAttribute("cx", 318 + rx * 16);
+    document.getElementById("stickR").setAttribute("cy", 185 + ry * 16);
+
+    document.getElementById("vizLT").setAttribute("width", Math.max(0, ((lt + 1) / 2) * 90));
+    document.getElementById("vizRT").setAttribute("width", Math.max(0, ((rt + 1) / 2) * 90));
+
+    const [hx = 0, hy = 0] = s.gp_state.hat || [0, 0];
+    document.getElementById("dpadUp").setAttribute("fill", hy === 1 ? "#22c55e" : "#252d3c");
+    document.getElementById("dpadDown").setAttribute("fill", hy === -1 ? "#22c55e" : "#252d3c");
+    document.getElementById("dpadLeft").setAttribute("fill", hx === -1 ? "#22c55e" : "#252d3c");
+    document.getElementById("dpadRight").setAttribute("fill", hx === 1 ? "#22c55e" : "#252d3c");
+
+    const pressed = new Set(s.gp_state.buttons || []);
+    for (let i = 0; i <= 7; i++) {
+      const el = document.getElementById(`btn${i}`);
+      if (el) el.setAttribute("fill", pressed.has(i) ? "#22c55e" : "#252d3c");
+    }
+  }
+};
+</script>
+</body>
+</html>

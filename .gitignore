@@ -1,0 +1,24 @@
+# Environment variables & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pytest_cache/
+
+# IDE & OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Optional: uncomment if you want to skip large raw datasets/recordings
+# *.parquet
